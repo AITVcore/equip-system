@@ -362,6 +362,7 @@ function renderBasket(){
 }
 
 // 依動作切換欄位
+let selfAuto = false, prevCos = '';
 function show(id, on){ $(id).classList.toggle('hidden', !on); }
 function applyFields(){
   const a = action, out = a.v === '借用設備' && els.status.value === '外借';
@@ -376,8 +377,9 @@ function applyFields(){
   $('reasonReq').style.color = r[2] ? '' : 'var(--muted)';
   els.reason.dataset.req = r[2] ? '1' : '';
   // 加簽確認：核准人員預設是自己；其他動作帶回上次填的加簽人
-  if (a.v === '加簽確認') els.cos.value = els.email.value.trim();
-  else if (lc(els.cos.value) === email()) els.cos.value = store.get('lastCosigner') || '';
+  // 只有「加簽確認」自動帶入的自己才換回；自己選自己當加簽人則保留
+  if (a.v === '加簽確認'){ if (!selfAuto) prevCos = els.cos.value; els.cos.value = els.email.value.trim(); selfAuto = true; }
+  else if (selfAuto){ els.cos.value = prevCos || ''; selfAuto = false; }
   renderChips();
   els.formError.classList.add('hidden');
 }
@@ -410,7 +412,7 @@ function fillEmails(){
 function nameOf(e){ return e.split('@')[0].split(/[._-]+/).filter(Boolean).map(w => w[0].toUpperCase() + w.slice(1)).join(' '); }
 function renderChips(){
   const box = $('cosChips'), cur = lc(els.cos.value);
-  box.innerHTML = action.v === '加簽確認' ? '' : COSIGNERS.filter(([e]) => lc(e) !== email()).map(([e, n]) =>
+  box.innerHTML = action.v === '加簽確認' ? '' : COSIGNERS.map(([e, n]) =>
     `<button type="button" class="chip${lc(e) === cur ? ' on' : ''}" data-mail="${esc(e)}" title="${esc(e)}">${esc(n || nameOf(e))}</button>`).join('');
 }
 
