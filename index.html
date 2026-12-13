@@ -28,6 +28,11 @@ main{max-width:640px;margin:auto;padding:12px 12px 120px}
 label.f{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px}
 label.f .req{color:var(--red);font-size:12px;margin-left:4px}
 input,select{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--soft);border:1px solid transparent;border-radius:10px;padding:9px 12px;min-height:44px;-webkit-appearance:none;appearance:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 8px}
+.chips:empty{display:none}
+.chip{font:inherit;font-size:14px;line-height:1;min-height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.chip:focus-visible{outline:2px solid var(--accent-d);outline-offset:2px}
 select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:32px}
 input::placeholder{color:var(--muted)}
 input:focus,select:focus{outline:none;border-color:var(--accent);background-color:var(--card)}
@@ -126,7 +131,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
       <p class="step">👤 你的信箱</p>
       <div id="whoView" class="who hidden"><span id="whoText"></span><button type="button" class="link" id="whoChange">更換</button></div>
       <div id="whoEdit">
-        <input type="email" id="userEmail" autocomplete="email" inputmode="email" placeholder="例如 name@company.com" required>
+        <input type="email" id="userEmail" autocomplete="email" inputmode="email" list="emailList" placeholder="例如 name@company.com" required>
         <div class="hint">輸入公司信箱，下次開啟會自動帶入。</div>
       </div>
       <div id="mine" class="mine"></div>
@@ -177,7 +182,8 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
       <div id="cosignerGroup">
         <label class="f" for="cosigner"><span id="cosignerLabel">加簽人 E-Mail</span><span class="req">必填</span></label>
-        <input type="email" id="cosigner" list="emailList" autocomplete="off" inputmode="email" >
+        <div id="cosChips" class="chips" role="group" aria-label="常用加簽人"></div>
+        <input type="email" id="cosigner" autocomplete="off" inputmode="email" placeholder="點上方人名，或輸入其他人的 E-Mail">
       </div>
 
       <div id="passwordGroup">
@@ -225,6 +231,8 @@ const ACTIONS = [
   {v:'設備維修', g:'維修', d:'設備送修，狀態改為維修中', notify:'相關同仁／通知人員 E-Mail', reason:['維修廠商', '請輸入維修廠商名稱', 1]},
   {v:'維修取回', g:'維修', d:'維修完成取回，放回在庫', loc:'放回位置', notify:'管理員／通知人員 E-Mail', reason:['備註', '例如維修結果', 0]}
 ];
+// 常用加簽人（依過去紀錄）：要增減人選改這裡就好
+const COSIGNERS = [['mark.wang@ait-group.com', 'Mark Wang'], ['benjamin.liao@ait-group.com', 'Benjamin'], ['mason.luo@ait-group.com', 'Mason']];
 const PENDING = ['待簽核', '展延待簽核'];
 const LOC_EMO = {'MPS':'🏭','AITg':'🏢'};
 const locEmo = l => LOC_EMO[l] || '🧳';
@@ -370,6 +378,7 @@ function applyFields(){
   // 加簽確認：核准人員預設是自己；其他動作帶回上次填的加簽人
   if (a.v === '加簽確認') els.cos.value = els.email.value.trim();
   else if (lc(els.cos.value) === email()) els.cos.value = store.get('lastCosigner') || '';
+  renderChips();
   els.formError.classList.add('hidden');
 }
 
@@ -390,10 +399,19 @@ function setWho(edit){
   if (edit) els.email.focus();
 }
 
+// 「你的信箱」的建議清單：只列最多人用的網域，打錯的舊地址不會出現
 function fillEmails(){
-  const set = new Set();
-  allRawData.forEach(i => { [i.borrower, i.cosigner].forEach(e => { e = lc(e); if (e.includes('@')) set.add(e); }); });
-  $('emailList').innerHTML = [...set].sort().map(e => `<option value="${esc(e)}">`).join('');
+  const set = new Set(), dom = {};
+  allRawData.forEach(i => { [i.borrower, i.cosigner].forEach(e => { e = lc(e); if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) { set.add(e); const d = e.split('@')[1]; dom[d] = (dom[d] || 0) + 1; } }); });
+  const top = Object.keys(dom).sort((a, b) => dom[b] - dom[a])[0];
+  $('emailList').innerHTML = [...set].filter(e => e.endsWith('@' + top)).sort().map(e => `<option value="${esc(e)}">`).join('');
+}
+
+function nameOf(e){ return e.split('@')[0].split(/[._-]+/).filter(Boolean).map(w => w[0].toUpperCase() + w.slice(1)).join(' '); }
+function renderChips(){
+  const box = $('cosChips'), cur = lc(els.cos.value);
+  box.innerHTML = action.v === '加簽確認' ? '' : COSIGNERS.filter(([e]) => lc(e) !== email()).map(([e, n]) =>
+    `<button type="button" class="chip${lc(e) === cur ? ' on' : ''}" data-mail="${esc(e)}" title="${esc(e)}">${esc(n || nameOf(e))}</button>`).join('');
 }
 
 function stamp(t){ els.fresh.textContent = `資料更新於 ${t.toLocaleTimeString('zh-TW', {hour:'2-digit', minute:'2-digit'})}`; }
@@ -554,6 +572,8 @@ els.email.addEventListener('change', () => {
   setWho(false); renderAll(); applyFields();
 });
 $('whoChange').addEventListener('click', () => setWho(true));
+$('cosChips').addEventListener('click', e => { const b = e.target.closest('[data-mail]'); if (b){ els.cos.value = b.dataset.mail; renderChips(); } });
+els.cos.addEventListener('input', renderChips);
 $('refreshBtn').addEventListener('click', load);
 
 els.submit.addEventListener('click', () => {
