@@ -1,552 +1,589 @@
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>設備管理系統</title>
-    <style>
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f5f7; margin: 0; padding: 20px; display: flex; justify-content: center; }
-        .card { background: white; width: 100%; max-width: 400px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); padding: 25px; box-sizing: border-box; }
-        h2 { text-align: center; color: #333; margin-top: 0; }
-        .form-group { margin-bottom: 15px; }
-        label { display: block; margin-bottom: 5px; color: #666; font-weight: bold; font-size: 14px; }
-        input[type="email"], input[type="text"], input[type="password"], select { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; font-size: 16px; }
-        .hidden { display: none; }
-        .btn { background-color: #06C755; color: white; border: none; padding: 12px; width: 100%; border-radius: 6px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 10px; transition: background-color 0.3s; }
-        .btn:hover:not(:disabled) { background-color: #05a044; }
-        .btn:disabled { background-color: #cccccc; cursor: not-allowed; }
-        #loading { text-align: center; color: #666; font-size: 14px; margin-top: 10px; }
-        .warning-text { color: #e74c3c; font-size: 13px; font-weight: bold; margin-top: 5px; }
-        .checkbox-list { max-height: 200px; overflow-y: auto; border: 1px solid #ccc; border-radius: 6px; padding: 10px; background-color: white; }
-        .checkbox-item { display: flex; align-items: center; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid #eee; cursor: pointer; font-weight: normal; color: #333; }
-        .checkbox-item:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
-        .checkbox-item input { width: auto; margin-right: 12px; transform: scale(1.3); cursor: pointer; }
-        .selected-basket { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; padding: 12px; background-color: #f0f7ff; border-radius: 6px; border: 1px dashed #06C755; }
-        .selected-chip { background-color: #06C755; color: white; padding: 5px 10px; border-radius: 15px; font-size: 13px; display: flex; align-items: center; gap: 6px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
-        .selected-chip span { cursor: pointer; font-weight: bold; background: rgba(255,255,255,0.3); border-radius: 50%; width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center; transition: 0.2s; }
-        .selected-chip span:hover { background: rgba(255,255,255,0.8); color: #d32f2f; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>設備借用與報修</title>
+<meta name="claude:search" content="設備借用與報修系統的手機版操作頁面。使用者輸入公司信箱，選擇借用、歸還、展延、加簽或維修等動作，從清單中搜尋並勾選設備後送出。藍色頁首白字、白色圓角區塊、帶 emoji 的動作按鈕與清單列的手機 App 風格，手機與電腦皆適用，底部固定送出列。">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#f5f7fa,#111317);--card:light-dark(#ffffff,#1c1f25);--ink:light-dark(#111111,#eceef1);
+  --muted:light-dark(#8a8f98,#949aa4);--line:light-dark(#e6e8eb,#2c3038);--soft:light-dark(#f3f4f6,#262a31);
+  --accent:#1f5fbf;--accent-d:light-dark(#1f5fbf,#7aa7f0);--sel:light-dark(#eef4fc,#1c2838);
+  --red:light-dark(#d93025,#f28b82);--amber:light-dark(#c26a00,#f0b45a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.hidden{display:none!important}
+/* 頁首：白色、標題置中 */
+header{position:sticky;top:0;z-index:6;background:var(--accent);color:#fff;padding:calc(8px + env(safe-area-inset-top)) 12px 8px}
+header .in{max-width:640px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;column-gap:8px}
+header h1{grid-column:2;font-size:17px;font-weight:600;line-height:1.3;margin:0;text-align:center;white-space:nowrap}
+header small{display:block;font-size:11px;font-weight:400;color:rgba(255,255,255,.85)}
+.refresh{grid-column:3;justify-self:end;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;background:#fff;color:#1f5fbf;border:0;border-radius:999px;font:inherit;font-size:13px;font-weight:600;line-height:1;cursor:pointer;height:30px;padding:0 10px}
+main{max-width:640px;margin:auto;padding:12px 12px 120px}
+.card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 2px rgba(16,24,40,.06)}
+.step{font-weight:600;font-size:15px;color:var(--ink);margin:0 0 10px}
+label.f{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px}
+label.f .req{color:var(--red);font-size:12px;margin-left:4px}
+input,select{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--soft);border:1px solid transparent;border-radius:10px;padding:9px 12px;min-height:44px;-webkit-appearance:none;appearance:none}
+select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:32px}
+input::placeholder{color:var(--muted)}
+input:focus,select:focus{outline:none;border-color:var(--accent);background-color:var(--card)}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hint{font-size:12px;color:var(--muted);margin-top:5px}
+.err{font-size:13px;color:var(--red);margin-top:6px}
+.who{display:flex;align-items:center;gap:8px;min-height:44px}
+.who span{flex:1;font-size:16px;overflow-wrap:anywhere}
+.link{background:none;border:0;color:var(--accent-d);font:inherit;font-size:14px;cursor:pointer;padding:4px 2px;min-height:36px}
+.mine{font-size:13px;color:var(--muted);margin-top:4px}
+/* 動作：圓角按鈕 */
+.acts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.act{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:8px 4px;font:inherit;font-size:13px;cursor:pointer;min-height:64px;line-height:1.25}
+.act .e{font-size:20px;line-height:1}
+.act[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.act .n{opacity:.7;font-size:12px;margin-left:2px;font-weight:400}
+.actHint{font-size:13px;color:var(--muted);margin-top:8px}
+/* 設備清單 */
+.tools{display:grid;grid-template-columns:1fr 9.5em;gap:8px;margin-bottom:10px}
+#search{border-radius:999px;padding-left:16px}
+.list{max-height:52vh;overflow-y:auto;margin:0 -14px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.grp{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:8px;background:var(--card);padding:6px 14px;font-size:13px;font-weight:600;color:var(--ink);border-bottom:1px solid var(--line)}
+.grp span{flex:1}
+.grp .link{font-size:13px;min-height:28px}
+.item{position:relative;display:flex;gap:12px;align-items:center;padding:10px 14px;cursor:pointer;background:var(--card)}
+.item+.item::before{content:"";position:absolute;top:0;left:48px;right:0;border-top:1px solid var(--line)}
+.item input{flex:none;width:22px;height:22px;min-height:0;padding:0;margin:0;border:1.5px solid light-dark(#c4c8ce,#5a606a);border-radius:50%;background:var(--card);cursor:pointer;position:relative}
+.item input:checked{background:var(--accent);border-color:var(--accent)}
+.item input:checked::after{content:"";position:absolute;left:6.5px;top:3px;width:5px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.item .t{flex:1}
+.item .nm{font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+.item .id{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.item .w{color:var(--amber)}.item .r{color:var(--red)}
+.item.on{background:var(--sel)}
+.empty{padding:28px 16px;text-align:center;color:var(--muted);font-size:14px}
+.basket{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;font-size:13px}
+.basket:not(:empty)::before{content:"已選";color:var(--muted);align-self:center;margin-right:2px}
+.pick{display:inline-flex;align-items:center;gap:2px;background:var(--accent);color:#fff;border-radius:999px;padding:0 0 0 10px;max-width:100%}
+.pick span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pick button{background:none;color:#fff;border:0;width:28px;height:28px;cursor:pointer;flex:none;font-size:16px;line-height:1}
+/* 底部送出列 */
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:8px 12px calc(8px + env(safe-area-inset-bottom));z-index:5}
+.bar .in{max-width:640px;margin:auto;display:flex;align-items:center;gap:12px}
+.bar .sum{flex:1;font-size:13px;color:var(--muted);line-height:1.35}
+.bar .sum b{color:var(--ink);font-weight:600}
+.btn{background:var(--accent);color:#fff;border:0;border-radius:999px;padding:10px 24px;font:inherit;font-size:15px;font-weight:600;cursor:pointer;min-height:44px;white-space:nowrap}
+.btn:disabled{background:var(--soft);color:var(--muted);cursor:not-allowed}
+.btn.ghost{background:var(--soft);color:var(--ink);font-weight:400}
+/* 確認與結果視窗：底部彈出 */
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center;z-index:10}
+.sheet .box{background:var(--card);width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:16px 16px 0 0;padding:18px 16px calc(14px + env(safe-area-inset-bottom))}
+@media(min-width:700px){.sheet{align-items:center}.sheet .box{border-radius:16px;padding:20px}}
+.sheet h2{font-size:17px;font-weight:600;margin:0 0 12px;text-align:center}
+.sheet p{margin:0 0 12px;font-size:14px;text-align:center;color:var(--muted)}
+.kv{display:grid;grid-template-columns:6.5em 1fr;gap:6px 10px;font-size:14px;margin:0 0 12px}
+.kv dt{color:var(--muted)}.kv dd{margin:0;overflow-wrap:anywhere}
+.rows{background:var(--soft);border-radius:10px;margin-bottom:14px}
+.rows div{padding:8px 12px;border-bottom:1px solid var(--line);font-size:14px;overflow-wrap:anywhere}
+.rows div:last-child{border-bottom:0}
+.rows .id{color:var(--muted)}
+.subhead{font-size:13px;color:var(--muted);margin:0 0 6px}
+.ok{color:var(--accent-d)}.bad{color:var(--red)}.wait{color:var(--amber)}
+.btns{display:flex;gap:10px}.btns .btn{flex:1}
+.loading{padding:32px 16px;text-align:center;color:var(--muted);font-size:14px}
+@media(hover:hover){.act:not([aria-pressed=true]):hover{border-color:var(--accent)}.item:hover{background:var(--soft)}.btn:not(:disabled):hover{filter:brightness(1.1)}}
+/* 小螢幕手機：動作排兩欄 */
+@media(max-width:400px){main{padding:10px 8px 120px}.card{padding:12px}.list{margin:0 -12px}.acts{gap:6px}.act{font-size:12px;padding:8px 2px}.act .n{display:block;margin:0}.tools{grid-template-columns:1fr}}
+@media(max-width:330px){.acts{grid-template-columns:1fr 1fr}}
+@media(max-width:360px){header .rt{display:none}.refresh{padding:0 8px}header h1{font-size:16px}}
+/* 電腦：左欄填寫、右欄設備清單 */
+@media(min-width:960px){
+  main{max-width:1160px;padding:16px 20px 100px}
+  header .in,.bar .in{max-width:1160px}
+  #equipForm{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);column-gap:16px;align-items:start}
+  #secWho{grid-column:1;grid-row:1}#secAct{grid-column:1;grid-row:2}#detailCard{grid-column:1;grid-row:3}
+  #secEquip{grid-column:2;grid-row:1/span 3;position:sticky;top:70px}
+  .list{max-height:calc(100vh - 330px);min-height:320px}
+  .bar .btn{min-width:180px}
+}
+.demo{background:#fff3cd;color:#5c4400;font-size:13px;text-align:center;padding:4px}
+</style>
 </head>
 <body>
+<div id="demoBanner" class="demo hidden">預覽模式：使用範例資料，送出不會寫入系統</div>
+<header><div class="in">
+  <h1>🧰 設備借用與報修<small id="fresh">載入中…</small></h1>
+  <button class="refresh" id="refreshBtn" type="button" aria-label="重新整理設備清單"><span aria-hidden="true">🔄</span><span class="rt">更新</span></button>
+</div></header>
 
-<div class="card">
-    <h2>設備借用與報修</h2>
-    <div id="loading">正在載入最新設備清單...</div>
-    
-    <form id="equipForm" class="hidden">
-        <div class="form-group">
-            <label for="userEmail">員工 E-Mail</label>
-            <input type="email" id="userEmail" required placeholder="yourname@company.com">
-        </div>
+<main>
+  <div id="loading" class="card loading">載入設備清單中…</div>
 
-        <div class="form-group">
-            <label for="action">動作</label>
-            <select id="action" required>
-                <option value="借用設備">借用設備</option>
-                <option value="歸還設備">歸還設備</option>
-		<option value="申請展延">申請展延</option>
-                <option value="加簽確認">加簽確認</option>
-                <option value="故障通報">故障通報</option>
-                <option value="設備維修">設備維修</option>
-                <option value="維修取回">維修取回</option>
-                <option value="撤銷申請">撤銷申請</option>
-            </select>
-        </div>
+  <form id="equipForm" class="hidden" novalidate>
+    <!-- 1. 身分 -->
+    <section class="card" id="secWho">
+      <p class="step">👤 你的信箱</p>
+      <div id="whoView" class="who hidden"><span id="whoText"></span><button type="button" class="link" id="whoChange">更換</button></div>
+      <div id="whoEdit">
+        <input type="email" id="userEmail" autocomplete="email" inputmode="email" placeholder="例如 name@company.com" required>
+        <div class="hint">輸入公司信箱，下次開啟會自動帶入。</div>
+      </div>
+      <div id="mine" class="mine"></div>
+    </section>
 
-        <div class="form-group">
-            <label for="categorySelect">第一步：篩選設備類別 (選填)</label>
-            <select id="categorySelect">
-                <option value="">-- 顯示全部類別 --</option>
-            </select>
-        </div>
+    <!-- 2. 動作 -->
+    <section class="card" id="secAct">
+      <p class="step">🛠️ 要做什麼</p>
+      <div id="actions"></div>
+      <div class="actHint" id="actHint"></div>
+    </section>
 
-        <div class="form-group">
-            <label>第二步：選擇特定設備 (可複選)</label>
-            <div id="selectedBasket" class="selected-basket hidden"></div>
-            <div id="equipCheckboxes" class="checkbox-list">
-                <div style="color:#999; font-size:14px; text-align:center;">載入中...</div>
-            </div>
-            <div id="statusWarning" class="warning-text hidden">⚠️ 請至少勾選一項設備</div>
-        </div>
+    <!-- 3. 設備 -->
+    <section class="card" id="secEquip">
+      <p class="step">📦 選擇設備</p>
+      <div class="tools"><input type="search" id="search" placeholder="搜尋名稱或編號" autocomplete="off"><select id="cats" aria-label="設備類別"></select></div>
+      <div class="list" id="equipList"></div>
+      <div class="basket" id="basket"></div>
+    </section>
 
-        <div class="form-group" id="periodGroup">
-            <label for="period">借用週期</label>
-            <select id="period">
-                <option value="短期">短期 (14天自動催還)</option>
-                <option value="長期">長期 (每月25號定期盤點)</option>
-            </select>
-        </div>
+    <!-- 4. 資料 -->
+    <section class="card" id="detailCard">
+      <p class="step">📝 填寫資料</p>
 
-        <div class="form-group" id="statusGroup">
-            <label for="currentStatus">當前狀態</label>
-            <select id="currentStatus">
-                <option value="在借用人手上">在借用人手上</option>
-                <option value="外借">外借</option>
-            </select>
-        </div>
+      <div id="periodGroup">
+        <label class="f" for="period">借用週期</label>
+        <select id="period">
+          <option value="短期">短期（14 天後催還）</option>
+          <option value="長期">長期（每月 25 日盤點）</option>
+        </select>
+      </div>
 
-        <div class="form-group" id="locationGroup">
-            <label for="currentLocation">當前位置</label>
-            <select id="currentLocation">
-                <option value="AITg">AITg</option>
-                <option value="MPS">MPS</option>
-            </select>
-        </div>
+      <div id="statusGroup">
+        <label class="f" for="currentStatus">設備去向</label>
+        <select id="currentStatus">
+          <option value="在借用人手上">在借用人手上</option>
+          <option value="外借">外借</option>
+        </select>
+      </div>
 
-        <div class="form-group hidden" id="cosignerGroup">
-            <label id="cosignerLabel" for="cosigner">加簽人/覆核人 E-Mail (必填)</label>
-            <input type="email" id="cosigner" placeholder="請輸入加簽或覆核人員的 E-Mail">
-        </div>
+      <div id="locationGroup">
+        <label class="f" for="currentLocation" id="locationLabel">當前位置</label>
+        <select id="currentLocation">
+          <option value="AITg">🏢 AITg</option>
+          <option value="MPS">🏭 MPS</option>
+        </select>
+      </div>
 
-        <div class="form-group hidden" id="passwordGroup">
-            <label for="adminPassword">加簽確認密碼 (必填)</label>
-            <input type="password" id="adminPassword" placeholder="請加簽人員輸入授權驗證碼">
-            <div id="passwordError" class="warning-text hidden">⚠️ 授權密碼錯誤，無法送出！</div>
-        </div>
+      <div id="cosignerGroup">
+        <label class="f" for="cosigner"><span id="cosignerLabel">加簽人 E-Mail</span><span class="req">必填</span></label>
+        <input type="email" id="cosigner" list="emailList" autocomplete="off" inputmode="email" >
+      </div>
 
-        <div class="form-group hidden" id="notifyGroup">
-            <label for="notifyEmails" id="notifyLabel">通知人員 E-Mail (必填)</label>
-            <input type="email" multiple id="notifyEmails" placeholder="多人請用英文逗號(,)隔開">
-        </div>
+      <div id="passwordGroup">
+        <label class="f" for="adminPassword">加簽確認密碼<span class="req">必填</span></label>
+        <input type="password" id="adminPassword" autocomplete="off" >
+        <div id="passwordError" class="err hidden">授權密碼錯誤，無法送出</div>
+      </div>
 
-        <div class="form-group" id="reasonGroup">
-            <label for="reason" id="reasonLabel">備註 (選填)</label>
-            <input type="text" id="reason" placeholder="有什麼需要特別說明的嗎？(選填)">
-        </div>
+      <div id="notifyGroup">
+        <label class="f" for="notifyEmails"><span id="notifyLabel">通知人員 E-Mail</span><span class="req">必填</span></label>
+        <input type="text" id="notifyEmails" list="emailList" autocomplete="off" inputmode="email" placeholder="多人用逗號隔開">
+      </div>
 
-        <button type="submit" class="btn" id="submitBtn">送出資料</button>
-        <div id="submitLoading" style="display:none; text-align:center; color:#666; margin-top:10px;">批次傳送中，請稍候...</div>
-    </form>
-</div>
+      <div id="reasonGroup">
+        <label class="f" for="reason"><span id="reasonLabel">備註</span><span class="req" id="reasonReq">必填</span></label>
+        <input type="text" id="reason">
+      </div>
+      <div id="formError" class="err hidden"></div>
+      <datalist id="emailList"></datalist>
+    </section>
+  </form>
+</main>
+
+<div class="bar hidden" id="bar"><div class="in">
+  <div class="sum" id="barSum">尚未選擇設備</div>
+  <button class="btn" id="submitBtn" type="button" disabled>送出</button>
+</div></div>
+
+<div class="sheet hidden" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="box" id="sheetBox"></div></div>
 
 <script>
-    // === ⚠️ 請置換為你最新的 GAS 網頁應用程式網址 ===
-    const GAS_URL = "https://script.google.com/macros/s/AKfycbxQSFF8Fyi6CHHqSiFi0DSqxwLxm7UsPxARvlGKGvG5LSi0xSfQJXiOkdxCQDWvA75f/exec"; 
+{
+// === ⚠️ GAS 網頁應用程式網址（與舊版相同）===
+const GAS_URL = "https://script.google.com/macros/s/AKfycbxQSFF8Fyi6CHHqSiFi0DSqxwLxm7UsPxARvlGKGvG5LSi0xSfQJXiOkdxCQDWvA75f/exec";
+const DEMO = false;
 
-    let allRawData = [];
-    let selectedEquipsSet = new Set(); 
+// 每個動作要顯示哪些欄位、標籤與必填（取代原本的 if/else 串）
+const ACTIONS = [
+  {v:'借用設備', g:'借用與歸還', d:'借出在庫設備，送加簽人核准', period:1, status:1, loc:'放置位置', cos:'加簽人 E-Mail', reason:['備註', '有什麼需要特別說明的嗎？', 0]},
+  {v:'歸還設備', g:'借用與歸還', d:'歸還你名下的設備，送點收人確認', loc:'歸還放置位置', cos:'點收同仁／加簽人 E-Mail', reason:['備註', '例如配件是否齊全', 0]},
+  {v:'申請展延', g:'借用與歸還', d:'延長借用時間，核准後重新計算天數', cos:'加簽人／核准人 E-Mail', reason:['展延原因與預計歸還時間', '例如：專案延至 1/15，預計 1/16 歸還', 1]},
+  {v:'撤銷申請', g:'借用與歸還', d:'撤回還沒核准的申請', reason:['撤銷原因', '請簡述撤銷原因', 0]},
+  {v:'加簽確認', g:'簽核', d:'核准指定由你簽核的借用、歸還、展延', loc:'點收／放置位置', cos:'核准人員 E-Mail', pwd:1, reason:['點收／核准備註', '核准或點收狀況說明', 0]},
+  {v:'故障通報', g:'維修', d:'回報設備故障，狀態改為待維修', notify:'維修負責人／通知人員 E-Mail', reason:['故障原因', '請簡述故障狀況', 1]},
+  {v:'設備維修', g:'維修', d:'設備送修，狀態改為維修中', notify:'相關同仁／通知人員 E-Mail', reason:['維修廠商', '請輸入維修廠商名稱', 1]},
+  {v:'維修取回', g:'維修', d:'維修完成取回，放回在庫', loc:'放回位置', notify:'管理員／通知人員 E-Mail', reason:['備註', '例如維修結果', 0]}
+];
+const PENDING = ['待簽核', '展延待簽核'];
+const LOC_EMO = {'MPS':'🏭','AITg':'🏢'};
+const locEmo = l => LOC_EMO[l] || '🧳';
+const EMO = {'借用設備':'📤','歸還設備':'📥','申請展延':'⏳','撤銷申請':'↩️','加簽確認':'✍️','故障通報':'⚠️','設備維修':'🔧','維修取回':'✅'};
+const SHORT = {'借用設備':'借用','歸還設備':'歸還','申請展延':'展延','撤銷申請':'撤銷','加簽確認':'加簽確認','故障通報':'故障通報','設備維修':'送修','維修取回':'維修取回'};
 
-    const form = document.getElementById('equipForm');
-    const loadingText = document.getElementById('loading');
-    const categorySelect = document.getElementById('categorySelect');
-    const equipCheckboxesContainer = document.getElementById('equipCheckboxes'); 
-    const actionSelect = document.getElementById('action');
-    const periodGroup = document.getElementById('periodGroup');     
-    const periodSelect = document.getElementById('period');         
-    const statusGroup = document.getElementById('statusGroup');
-    const currentStatusSelect = document.getElementById('currentStatus');
-    const locationGroup = document.getElementById('locationGroup');
-    const cosignerGroup = document.getElementById('cosignerGroup'); 
-    const cosignerLabel = document.getElementById('cosignerLabel'); 
-    const cosignerInput = document.getElementById('cosigner');     
-    const passwordGroup = document.getElementById('passwordGroup'); 
-    const passwordInput = document.getElementById('adminPassword');
-    const passwordError = document.getElementById('passwordError');
-    const notifyGroup = document.getElementById('notifyGroup');     
-    const notifyLabel = document.getElementById('notifyLabel');     
-    const notifyEmailsInput = document.getElementById('notifyEmails'); 
-    const reasonLabel = document.getElementById('reasonLabel');
-    const reasonInput = document.getElementById('reason');
-    const userEmailInput = document.getElementById('userEmail');
-    const statusWarning = document.getElementById('statusWarning');
-    const submitBtn = document.getElementById('submitBtn');
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}, del(k){try{localStorage.removeItem(k)}catch(e){}}};
 
-window.onload = function() {
-        const savedEmail = localStorage.getItem('savedEmail');
-        if (savedEmail) {
-            userEmailInput.value = savedEmail;
-        }
+let allRawData = [];
+let action = ACTIONS[0];
+let cat = '';
+const selected = new Set();
 
-        // 1. 嘗試從本地抓取舊暫存 (秒開)
-        const localCachedData = localStorage.getItem('equipDataCache');
-        if (localCachedData) {
-            try {
-                allRawData = JSON.parse(localCachedData);
-                loadingText.classList.add('hidden'); 
-                form.classList.remove('hidden');     
-                // 🌟 確保觸發動作選單的更新
-                actionSelect.dispatchEvent(new Event('change'));
-            } catch(e) {
-                console.error("解析本地暫存失敗", e);
-            }
-        }
+const els = {form:$('equipForm'), loading:$('loading'), fresh:$('fresh'), email:$('userEmail'), list:$('equipList'), cats:$('cats'),
+  search:$('search'), basket:$('basket'), bar:$('bar'), barSum:$('barSum'), submit:$('submitBtn'), sheet:$('sheet'), box:$('sheetBox'),
+  period:$('period'), status:$('currentStatus'), loc:$('currentLocation'), cos:$('cosigner'), pwd:$('adminPassword'),
+  notify:$('notifyEmails'), reason:$('reason'), formError:$('formError')};
 
-        // 2. 背景向 GAS 獲取最新資料，並「強制重新渲染畫面」
-	fetch(GAS_URL, { cache: "no-store" }) // 🌟 加上 no-store 防止瀏覽器快取舊網址
-        .then(response => response.json())
-        .then(data => {
-            allRawData = data;
-            localStorage.setItem('equipDataCache', JSON.stringify(data));
-            
-            if (!localCachedData) {
-                loadingText.classList.add('hidden');
-                form.classList.remove('hidden');
-            }
-            
-            // 🌟 關鍵修正：確保最新資料抓回來後，畫面要跟著重新計算並繪製！
-            actionSelect.dispatchEvent(new Event('change')); 
-        })
-        .catch(err => {
-            if (!localCachedData) {
-                loadingText.textContent = "載入設備清單失敗，請檢查網路或重新整理網頁。";
-            }
-            console.error("背景抓取最新資料失敗:", err);
-        });
-    };
+const email = () => els.email.value.trim().toLowerCase();
+const lc = s => String(s || '').trim().toLowerCase();
 
-function getEligibleEquips() {
-        const action = actionSelect.value;
-        const email = userEmailInput.value.trim().toLowerCase();
+// 依動作決定哪些設備可以選（與舊版規則相同）
+function eligible(a, item, me){
+  const pending = PENDING.includes(item.cStatus);
+  switch(a){
+    case '借用設備': return item.status === '在庫';
+    case '歸還設備':
+    case '申請展延': return item.status === '借出中' && !pending && lc(item.borrower) === me;
+    case '加簽確認': return (item.status === '申請中' || pending) && !!item.cosigner && lc(item.cosigner) === me;
+    case '故障通報': return item.status !== '待維修' && item.status !== '維修中';
+    case '設備維修': return item.status === '待維修' || item.status === '在庫' || item.status === '';
+    case '維修取回': return item.status === '維修中' || item.status === '待維修';
+    case '撤銷申請': return (item.status === '申請中' || pending) && lc(item.borrower) === me;
+  }
+  return false;
+}
+const eligibleList = a => { const me = email(); return allRawData.filter(i => eligible(a, i, me)); };
 
-        return allRawData.filter(item => {
-            if (action === '借用設備') return item.status === '在庫';
-            
-            // 🌟 修正：只要狀態是「借出中」，且不是「待簽核」相關狀態，就可以歸還或展延
-            if (action === '歸還設備') return item.status === '借出中' && item.cStatus !== '待簽核' && item.cStatus !== '展延待簽核' && item.borrower.toLowerCase() === email;
-            if (action === '申請展延') return item.status === '借出中' && item.cStatus !== '待簽核' && item.cStatus !== '展延待簽核' && item.borrower.toLowerCase() === email;
-            
-            if (action === '加簽確認') {
-                return (item.status === '申請中' || item.cStatus === '待簽核' || item.cStatus === '展延待簽核') && (item.cosigner && item.cosigner.toLowerCase() === email);
-            }
-            
-            if (action === '故障通報') return item.status !== '待維修' && item.status !== '維修中';
-            if (action === '設備維修') return item.status === '待維修' || item.status === '在庫' || item.status === ''; 
-            if (action === '維修取回') return item.status === '維修中' || item.status === '待維修';
-            if (action === '撤銷申請') return (item.status === '申請中' || item.cStatus === '待簽核' || item.cStatus === '展延待簽核') && item.borrower.toLowerCase() === email;
-            return false;
-        });
+// 每筆設備的小標籤
+function tags(i){
+  const t = [];
+  if (action.v === '加簽確認'){
+    t.push(i.status === '申請中' ? '<span class="w">借用申請</span>' : i.cStatus === '展延待簽核' ? '<span class="w">展延申請</span>' : '<span class="w">歸還申請</span>');
+    if (i.borrower) t.push('申請人 ' + esc(i.borrower));
+  } else {
+    const st = i.status || '未設定';
+    t.push(st.includes('維修') ? `<span class="r">${esc(st)}</span>` : st === '申請中' ? `<span class="w">${esc(st)}</span>` : esc(st));
+    if (PENDING.includes(i.cStatus)) t.push(`<span class="w">${esc(i.cStatus)}</span>`);
+    else if (i.cStatus) t.push(esc(i.cStatus));
+  }
+  if (i.location) t.push(locEmo(i.location) + ' ' + esc(i.location));
+  return t.join(' · ');
+}
+
+function renderActions(){
+  $('actions').innerHTML = '<div class="acts">' + ACTIONS.map(a => {
+    const n = allRawData.length && email() && ['歸還設備','申請展延','撤銷申請','加簽確認'].includes(a.v) ? eligibleList(a.v).length : 0;
+    return `<button type="button" class="act" data-a="${a.v}" aria-pressed="${a === action}"><span class="e" aria-hidden="true">${EMO[a.v]}</span><span>${SHORT[a.v]}${n ? `<span class="n">(${n})</span>` : ''}</span></button>`;
+  }).join('') + '</div>';
+  $('actHint').textContent = action.d;
+}
+
+function renderMine(){
+  const me = email();
+  if (!me || !allRawData.length){ $('mine').textContent = ''; return; }
+  const holding = allRawData.filter(i => lc(i.borrower) === me && (i.status === '借出中' || i.status === '申請中')).length;
+  const toSign = allRawData.filter(i => eligible('加簽確認', i, me)).length;
+  $('mine').textContent = `你名下有 ${holding} 項設備` + (toSign ? `，另有 ${toSign} 項等你加簽` : '');
+}
+
+function renderCats(items){
+  const counts = {};
+  items.forEach(i => counts[i.category] = (counts[i.category] || 0) + 1);
+  if (cat && !counts[cat]) cat = '';
+  els.cats.innerHTML = `<option value="">全部類別 (${items.length})</option>` +
+    Object.keys(counts).map(c => `<option value="${esc(c)}">${esc(c)} (${counts[c]})</option>`).join('');
+  els.cats.value = cat;
+}
+
+function renderList(){
+  const all = eligibleList(action.v);
+  renderCats(all);
+  const q = lc(els.search.value);
+  const items = all.filter(i => (!cat || i.category === cat) &&
+    (!q || lc(i.name).includes(q) || lc(i.id).includes(q) || lc(i.category).includes(q) || lc(i.borrower).includes(q)));
+
+  if (!items.length){
+    let msg = '沒有符合條件的設備';
+    if (!all.length){
+      if (['歸還設備','申請展延','撤銷申請'].includes(action.v)) msg = email() ? `${email()} 名下目前沒有可${action.v.slice(0,2)}的設備。<br>請確認上方 E-Mail 是否正確。` : '請先在上方輸入你的 E-Mail';
+      else if (action.v === '加簽確認') msg = email() ? '目前沒有指定由你加簽的申請' : '請先在上方輸入你的 E-Mail';
+    } else if (q) msg = `找不到「${esc(els.search.value)}」`;
+    els.list.innerHTML = `<div class="empty">${msg}</div>`;
+    return renderBasket();
+  }
+
+  // 依位置分組：MPS、AITg、其他
+  const order = ['MPS', 'AITg'];
+  const groups = {};
+  items.forEach(i => { const g = order.includes(i.location) ? i.location : '其他'; (groups[g] = groups[g] || []).push(i); });
+  els.list.innerHTML = [...order, '其他'].filter(g => groups[g]).map(g => {
+    const list = groups[g].sort((a, b) => String(a.name).localeCompare(String(b.name)) || String(a.id).localeCompare(String(b.id)));
+    const allOn = list.every(i => selected.has(String(i.id)));
+    return `<div class="grp"><span>${locEmo(g)} ${g} (${list.length})</span><button type="button" class="link" data-all="${g}">${allOn ? '取消全選' : '全選'}</button></div>` +
+      list.map(i => { const id = String(i.id), on = selected.has(id);
+        return `<label class="item${on ? ' on' : ''}"><input type="checkbox" value="${esc(id)}"${on ? ' checked' : ''}><span class="t"><div class="nm">${esc(i.name)}</div><div class="id">${esc(id)} · ${esc(i.category)}</div><div class="id">${tags(i)}</div></span></label>`;
+      }).join('');
+  }).join('');
+  els.list._groups = groups;
+  renderBasket();
+}
+
+function renderBasket(){
+  els.basket.innerHTML = [...selected].map(id => {
+    const it = allRawData.find(i => String(i.id) === id);
+    return `<span class="pick"><span>${esc(it ? it.name + ' · ' + id : id)}</span><button type="button" data-rm="${esc(id)}" aria-label="移除">×</button></span>`;
+  }).join('');
+  // 自動帶入第一項設備的位置（與舊版相同）
+  const first = allRawData.find(i => String(i.id) === [...selected][0]);
+  if (first && [...els.loc.options].some(o => o.value === first.location)) els.loc.value = first.location;
+  const n = selected.size;
+  els.submit.disabled = n === 0;
+  els.submit.textContent = n ? `送出 (${n})` : '送出';
+  els.barSum.innerHTML = n ? `<b>${esc(action.v)}</b><br>已選 ${n} 項設備` : `<b>${esc(action.v)}</b><br>尚未選擇設備`;
+}
+
+// 依動作切換欄位
+function show(id, on){ $(id).classList.toggle('hidden', !on); }
+function applyFields(){
+  const a = action, out = a.v === '借用設備' && els.status.value === '外借';
+  show('periodGroup', a.period); show('statusGroup', a.status);
+  show('locationGroup', !!a.loc); if (a.loc) $('locationLabel').textContent = a.loc;
+  show('cosignerGroup', !!a.cos); if (a.cos) $('cosignerLabel').textContent = a.cos;
+  show('passwordGroup', !!a.pwd); $('passwordError').classList.add('hidden');
+  const notify = out ? '需通知人員 E-Mail' : a.notify;
+  show('notifyGroup', !!notify); if (notify) $('notifyLabel').textContent = notify;
+  const r = out ? ['外借對象', '請輸入外借對象單位／姓名', 1] : a.reason;
+  $('reasonLabel').textContent = r[0]; els.reason.placeholder = r[1]; $('reasonReq').textContent = r[2] ? '必填' : '選填';
+  $('reasonReq').style.color = r[2] ? '' : 'var(--muted)';
+  els.reason.dataset.req = r[2] ? '1' : '';
+  // 加簽確認：核准人員預設是自己；其他動作帶回上次填的加簽人
+  if (a.v === '加簽確認') els.cos.value = els.email.value.trim();
+  else if (lc(els.cos.value) === email()) els.cos.value = store.get('lastCosigner') || '';
+  els.formError.classList.add('hidden');
+}
+
+function setAction(v){
+  action = ACTIONS.find(a => a.v === v) || ACTIONS[0];
+  selected.clear(); cat = ''; els.search.value = '';
+  renderActions(); applyFields(); renderList();
+}
+
+function renderAll(){ renderMine(); renderActions(); renderList(); }
+
+// E-Mail 顯示：存過的信箱以「目前身分」顯示
+function setWho(edit){
+  const v = els.email.value.trim();
+  const view = !edit && !!v;
+  $('whoView').classList.toggle('hidden', !view); $('whoEdit').classList.toggle('hidden', view);
+  $('whoText').textContent = v;
+  if (edit) els.email.focus();
+}
+
+function fillEmails(){
+  const set = new Set();
+  allRawData.forEach(i => { [i.borrower, i.cosigner].forEach(e => { e = lc(e); if (e.includes('@')) set.add(e); }); });
+  $('emailList').innerHTML = [...set].sort().map(e => `<option value="${esc(e)}">`).join('');
+}
+
+function stamp(t){ els.fresh.textContent = `資料更新於 ${t.toLocaleTimeString('zh-TW', {hour:'2-digit', minute:'2-digit'})}`; }
+
+// 取得最新資料。新資料回來時保留還能選的設備，不再清空勾選
+async function load(){
+  els.fresh.textContent = '正在更新設備清單…';
+  try{
+    const data = DEMO ? await demoGet() : await fetch(GAS_URL, {cache:'no-store'}).then(r => r.json());
+    allRawData = Array.isArray(data) ? data : [];
+    store.set('equipDataCache', JSON.stringify(allRawData));
+    const ok = new Set(eligibleList(action.v).map(i => String(i.id)));
+    const dropped = [...selected].filter(id => !ok.has(id));
+    dropped.forEach(id => selected.delete(id));
+    ready(); fillEmails(); renderAll(); stamp(new Date());
+    if (dropped.length) toastErr(`${dropped.length} 項已選設備狀態已變更，已自動取消勾選`);
+    return true;
+  }catch(e){
+    console.error('抓取最新資料失敗', e);
+    if (!allRawData.length) els.loading.innerHTML = '載入設備清單失敗，請檢查網路後按右上角「更新」。';
+    else els.fresh.textContent = '更新失敗，目前顯示的是上次的資料';
+    return false;
+  }
+}
+function ready(){ els.loading.classList.add('hidden'); els.form.classList.remove('hidden'); els.bar.classList.remove('hidden'); }
+function toastErr(msg){ els.formError.textContent = msg; els.formError.classList.remove('hidden'); }
+
+// 檢查欄位，回傳錯誤訊息
+function check(){
+  const req = (id, on, msg) => on && !$(id).classList.contains('hidden') ? msg : '';
+  const mailOk = v => /^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/.test(v.trim());
+  if (!mailOk(els.email.value)) return '請先填寫正確的 E-Mail';
+  if (!selected.size) return '請至少勾選一項設備';
+  return req('cosignerGroup', !mailOk(els.cos.value), `請填寫正確的${$('cosignerLabel').textContent}`)
+    || req('notifyGroup', !els.notify.value.trim() || !els.notify.value.split(',').every(mailOk), `請填寫${$('notifyLabel').textContent}（多人用逗號隔開）`)
+    || req('reasonGroup', els.reason.dataset.req && !els.reason.value.trim(), `請填寫${$('reasonLabel').textContent}`)
+    || req('passwordGroup', !els.pwd.value, '請輸入加簽確認密碼');
+}
+
+// 送出內容：欄位名稱與舊版完全相同；隱藏欄位送空字串，避免殘留值誤寄信
+function payload(){
+  const vis = id => !$(id).classList.contains('hidden');
+  return {
+    userEmail: els.email.value.trim(),
+    equipId: [...selected],
+    action: action.v,
+    currentStatus: els.status.value,
+    currentLocation: els.loc.value,
+    reason: els.reason.value.trim(),
+    cosigner: vis('cosignerGroup') ? els.cos.value.trim() : '',
+    notifyEmails: vis('notifyGroup') ? els.notify.value.trim() : '',
+    period: vis('periodGroup') ? els.period.value : ''
+  };
+}
+
+function openSheet(html){ els.box.innerHTML = html; els.sheet.classList.remove('hidden'); document.body.style.overflow = 'hidden'; }
+function closeSheet(){ els.sheet.classList.add('hidden'); document.body.style.overflow = ''; }
+
+function confirmSheet(){
+  const p = payload();
+  const kv = [['動作', p.action], ['操作人', p.userEmail]];
+  if (p.period) kv.push(['借用週期', p.period]);
+  if (p.action === '借用設備') kv.push(['設備去向', p.currentStatus]);
+  if (!$('locationGroup').classList.contains('hidden')) kv.push([$('locationLabel').textContent, locEmo(p.currentLocation) + ' ' + p.currentLocation]);
+  if (p.cosigner) kv.push([$('cosignerLabel').textContent.replace(' E-Mail', ''), p.cosigner]);
+  if (p.notifyEmails) kv.push(['通知人員', p.notifyEmails]);
+  if (p.reason) kv.push([$('reasonLabel').textContent, p.reason]);
+  const names = p.equipId.map(id => { const i = allRawData.find(x => String(x.id) === id); return `<div>${esc(i ? i.name : '')} <span class="id">· ${esc(id)}</span></div>`; }).join('');
+  openSheet(`<h2 id="sheetTitle">${EMO[p.action]} 確認送出：${esc(p.action)}</h2>
+    <dl class="kv">${kv.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
+    <p class="subhead">設備 ${p.equipId.length} 項</p><div class="rows">${names}</div>
+    <div class="btns"><button type="button" class="btn ghost" data-close>返回修改</button><button type="button" class="btn" id="goBtn">確認送出</button></div>`);
+}
+
+// 送出後，重新讀取清單核對每項設備是否已變成預期狀態
+function expectOk(a, i){
+  const pending = PENDING.includes(i.cStatus);
+  switch(a){
+    case '借用設備': return i.status === '申請中';
+    case '歸還設備': return i.cStatus === '待簽核';
+    case '申請展延': return i.cStatus === '展延待簽核';
+    case '加簽確認': case '撤銷申請': return i.status !== '申請中' && !pending;
+    case '故障通報': return i.status === '待維修';
+    case '設備維修': return i.status === '維修中';
+    case '維修取回': return i.status === '在庫';
+  }
+  return true;
+}
+
+async function send(){
+  const p = payload();
+  $('goBtn').disabled = true; $('goBtn').textContent = '傳送中…';
+  els.box.querySelector('[data-close]').disabled = true;
+  let server = 'unknown';
+  try{
+    if (DEMO) { await demoPost(p); server = 'ok'; }
+    else {
+      // 以 text/plain 送出（不觸發 CORS 預檢），可讀到後端回應；內容與舊版相同
+      const r = await fetch(GAS_URL, {method:'POST', body:JSON.stringify(p), headers:{'Content-Type':'text/plain;charset=utf-8'}});
+      const t = await r.text();
+      server = /"status"\s*:\s*"success"/.test(t) ? 'ok' : t.trim() === 'Error' ? 'error' : 'unknown';
     }
+  }catch(e){ console.warn('無法讀取後端回應，改以重新讀取清單核對', e); }
 
-    function renderCategories() {
-        const eligibleItems = getEligibleEquips();
-        const catCounts = {};
-        
-        eligibleItems.forEach(item => {
-            catCounts[item.category] = (catCounts[item.category] || 0) + 1;
-        });
+  if (server === 'error'){
+    $('goBtn').disabled = false; $('goBtn').textContent = '再試一次'; els.box.querySelector('[data-close]').disabled = false;
+    toastErr('後端回報錯誤，部分資料可能沒有寫入。請先按右上角「更新」確認設備狀態，再決定是否重送');
+    els.box.querySelector('h2').insertAdjacentHTML('afterend', '<p class="bad">後端回報錯誤，部分資料可能沒有寫入。請先關閉這個視窗，按右上角「更新」確認狀態再決定是否重送。</p>');
+    return;
+  }
 
-        categorySelect.innerHTML = '<option value="">-- 顯示全部類別 --</option>';
-        Object.keys(catCounts).forEach(cat => {
-            let opt = document.createElement('option');
-            opt.value = cat;
-            opt.textContent = `${cat} (可用數量: ${catCounts[cat]})`;
-            categorySelect.appendChild(opt);
-        });
+  store.del('equipDataCache');
+  store.set('savedEmail', p.userEmail);
+  if (p.cosigner && p.action !== '加簽確認') store.set('lastCosigner', p.cosigner);
+  els.pwd.value = '';
+  selected.clear();
 
-        renderEquips(); 
-    }
+  openSheet(`<h2 id="sheetTitle">🔍 核對中…</h2><div class="loading">重新讀取清單，確認設備狀態</div>`);
+  const loaded = await load();
+  const rows = p.equipId.map(id => {
+    const i = allRawData.find(x => String(x.id) === id);
+    const ok = loaded && i && expectOk(p.action, i);
+    const state = !loaded ? '<span class="wait">無法核對</span>' : ok ? '<span class="ok">✅ 已更新</span>' : '<span class="wait">⏳ 尚未看到變更</span>';
+    return `<div>${state}　${esc(i ? i.name : '')} <span class="id">· ${esc(id)}${i ? '（' + esc([i.status, i.cStatus].filter(Boolean).join('／')) + '）' : ''}</span></div>`;
+  });
+  const allOk = loaded && p.equipId.every(id => { const i = allRawData.find(x => String(x.id) === id); return i && expectOk(p.action, i); });
+  const head = allOk ? `✅ ${esc(p.action)}完成` : `📨 ${esc(p.action)}已送出`;
+  const note = allOk ? '系統已更新狀態，並寄出通知信。'
+    : '部分設備還沒看到狀態變更，可能是系統仍在處理。請稍後按「更新」確認，<b>不要重複送出</b>。';
+  els.reason.value = ''; els.notify.value = '';
+  renderAll();
+  openSheet(`<h2 id="sheetTitle">${head}</h2><p>${note}</p><div class="rows">${rows.join('')}</div>
+    <div class="btns"><button type="button" class="btn" data-close>關閉</button></div>`);
+}
 
-    function handleCheckboxChange(e) {
-        if (e.target.checked) {
-            selectedEquipsSet.add(e.target.value);
-        } else {
-            selectedEquipsSet.delete(e.target.value);
-        }
-        validateFormSubmitState();
-    }
+// ===== 事件 =====
+$('actions').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) setAction(b.dataset.a); });
+els.cats.addEventListener('change', () => { cat = els.cats.value; renderList(); });
+els.search.addEventListener('input', renderList);
+els.list.addEventListener('change', e => {
+  if (e.target.type !== 'checkbox') return;
+  e.target.checked ? selected.add(e.target.value) : selected.delete(e.target.value);
+  e.target.closest('.item').classList.toggle('on', e.target.checked);
+  renderBasket(); els.formError.classList.add('hidden');
+});
+els.list.addEventListener('click', e => {
+  const b = e.target.closest('[data-all]'); if (!b) return;
+  e.preventDefault();
+  const list = (els.list._groups || {})[b.dataset.all] || [];
+  const allOn = list.every(i => selected.has(String(i.id)));
+  list.forEach(i => allOn ? selected.delete(String(i.id)) : selected.add(String(i.id)));
+  renderList();
+});
+els.basket.addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (b){ selected.delete(b.dataset.rm); renderList(); } });
+els.status.addEventListener('change', applyFields);
+els.email.addEventListener('change', () => {
+  selected.clear(); store.set('savedEmail', els.email.value.trim());
+  setWho(false); renderAll(); applyFields();
+});
+$('whoChange').addEventListener('click', () => setWho(true));
+$('refreshBtn').addEventListener('click', load);
 
-    window.removeEquip = function(id) {
-        selectedEquipsSet.delete(id);
-        const cb = document.querySelector(`input[value="${id}"]`);
-        if (cb) cb.checked = false; 
-        validateFormSubmitState();
-    };
+els.submit.addEventListener('click', () => {
+  $('passwordError').classList.add('hidden'); els.formError.classList.add('hidden');
+  const err = check();
+  if (err){ toastErr(err); els.formError.scrollIntoView({behavior:'smooth', block:'center'}); return; }
+  if (action.pwd && els.pwd.value !== ADMIN_PASSWORD){
+    $('passwordError').classList.remove('hidden'); $('passwordGroup').scrollIntoView({behavior:'smooth', block:'center'}); return;
+  }
+  els.formError.classList.add('hidden');
+  confirmSheet();
+});
+els.sheet.addEventListener('click', e => {
+  if (e.target === els.sheet || e.target.closest('[data-close]')){ if (!e.target.disabled) closeSheet(); }
+  else if (e.target.id === 'goBtn') send();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !els.sheet.classList.contains('hidden')) closeSheet(); });
 
-	function updateSelectedBasket() {
-        const basket = document.getElementById('selectedBasket');
-        if (selectedEquipsSet.size === 0) {
-            basket.classList.add('hidden');
-            basket.innerHTML = '';
-            return;
-        }
-        
-        basket.classList.remove('hidden');
-        basket.innerHTML = '<div style="width: 100%; font-size: 13px; color: #333; margin-bottom: 5px; font-weight: bold;">✅ 目前已確認選取的設備：</div>';
+// 加簽確認密碼（與舊版相同的檢查方式）
+const ADMIN_PASSWORD = "8888";
 
-        selectedEquipsSet.forEach(id => {
-            const item = allRawData.find(i => i.id === id);
-            // 🌟 將設備名稱與產品編碼組合顯示
-            const itemName = item ? `${item.name} (${item.id})` : id;
+// ===== 啟動：先用本機暫存秒開，再背景更新 =====
+els.email.value = store.get('savedEmail') || '';
+els.cos.value = store.get('lastCosigner') || '';
+setWho(false);
+try{ const c = JSON.parse(store.get('equipDataCache') || 'null'); if (Array.isArray(c) && c.length){ allRawData = c; ready(); fillEmails(); els.fresh.textContent = '顯示上次的資料，正在更新…'; } }catch(e){}
+applyFields(); renderAll();
 
-            let chip = document.createElement('div');
-            chip.className = 'selected-chip';
-            chip.innerHTML = `${itemName} <span onclick="removeEquip('${id}')">×</span>`;
-            basket.appendChild(chip);
-        });
-    }
-function renderEquips() {
-        const selectedCat = categorySelect.value;
-        equipCheckboxesContainer.innerHTML = '';
-        
-        let eligibleItems = getEligibleEquips();
-        if (selectedCat) {
-            eligibleItems = eligibleItems.filter(item => item.category === selectedCat);
-        }
-
-        // 🌟【分組邏輯】：依據位置進行歸類
-        const groups = { 'AITg': [], 'MPS': [], '其他': [] };
-        eligibleItems.forEach(item => {
-            if (groups.hasOwnProperty(item.location)) {
-                groups[item.location].push(item);
-            } else {
-                groups['其他'].push(item);
-            }
-        });
-
-        // 渲染函式：建立分組標題與清單
-        function renderGroup(groupName, items) {
-            if (items.length === 0) return;
-
-            // 建立區塊標題
-            let title = document.createElement('div');
-            title.style.cssText = "padding: 10px 5px; font-weight: bold; color: #06C755; border-bottom: 2px solid #06C755; margin-top: 10px; margin-bottom: 5px; font-size: 14px;";
-            title.textContent = `📍 ${groupName} 設備清單`;
-            equipCheckboxesContainer.appendChild(title);
-
-            // 建立該群組的設備項目
-            items.sort((a, b) => a.name.localeCompare(b.name)).forEach(item => {
-                let label = document.createElement('label');
-                label.className = 'checkbox-item';
-                
-                let cb = document.createElement('input');
-                cb.type = 'checkbox';
-                cb.value = item.id;
-                if (selectedEquipsSet.has(item.id)) cb.checked = true;
-                cb.addEventListener('change', handleCheckboxChange);
-
-                // 簡化文字顯示：僅顯示名稱與編號
-                let text = `${item.name} (${item.id})`;
-                
-                label.appendChild(cb);
-                label.appendChild(document.createTextNode(text));
-                equipCheckboxesContainer.appendChild(label);
-            });
-        }
-
-        // 依序渲染 AITg, MPS, 其他
-        renderGroup('MPS', groups['MPS']);
-        renderGroup('AITg', groups['AITg']);
-        renderGroup('其他', groups['其他']);
-
-        if (eligibleItems.length === 0) {
-            equipCheckboxesContainer.innerHTML = '<div style="color:#999; font-size:14px; text-align:center; padding: 20px 0;">無符合條件的設備</div>';
-        }
-        
-        validateFormSubmitState();
-    }
-
-    function validateFormSubmitState() {
-        if (selectedEquipsSet.size === 0) {
-            submitBtn.disabled = true;
-            statusWarning.classList.remove('hidden');
-        } else {
-            submitBtn.disabled = false;
-            statusWarning.classList.add('hidden');
-            submitBtn.textContent = `送出資料 (已選 ${selectedEquipsSet.size} 項)`;
-
-            const firstSelectedId = Array.from(selectedEquipsSet)[0];
-            const activeItem = allRawData.find(i => i.id === firstSelectedId);
-            
-            if (activeItem && activeItem.location) {
-                if ([...currentStatusSelect.options].some(o => o.value === activeItem.location) || [...currentLocationSelect = document.getElementById('currentLocation').options].some(o => o.value === activeItem.location)) {
-                    document.getElementById('currentLocation').value = activeItem.location;
-                }
-            }
-        }
-        updateSelectedBasket(); 
-    }
-
-	function checkBorrowStatus() {
-        if (actionSelect.value === '借用設備') {
-            if (currentStatusSelect.value === '外借') {
-                reasonLabel.textContent = '備註 - 外借對象 (必填)';
-                reasonInput.placeholder = '請輸入外借對象單位/姓名...';
-                reasonInput.required = true;
-                
-                // 🌟 新增：當選擇外借時，顯示「需通知人員」欄位
-                notifyGroup.classList.remove('hidden');
-                notifyLabel.textContent = '需通知人員 E-Mail (必填)';
-                notifyEmailsInput.required = true;
-            } else {
-                reasonLabel.textContent = '備註 (選填)';
-                reasonInput.placeholder = '有什麼需要特別說明的嗎？(選填)';
-                reasonInput.required = false;
-                
-                // 🌟 新增：非外借時，隱藏並清空「需通知人員」欄位
-                notifyGroup.classList.add('hidden');
-                notifyEmailsInput.required = false;
-                notifyEmailsInput.value = '';
-            }
-        }
-    }
-
-    currentStatusSelect.addEventListener('change', checkBorrowStatus);
-    
-// 🌟 修正：只有當 E-Mail 真的被修改時 (change)，才清空已選設備
-    userEmailInput.addEventListener('change', function() {
-        selectedEquipsSet.clear(); 
-        validateFormSubmitState();
-        renderCategories();
-    });
-    
-    categorySelect.addEventListener('change', renderEquips);
-
-    actionSelect.addEventListener('change', function() {
-        selectedEquipsSet.clear(); 
-        validateFormSubmitState();
-        
-        cosignerGroup.classList.add('hidden');
-        cosignerInput.required = false;
-        passwordGroup.classList.add('hidden');
-        passwordInput.required = false;
-        passwordError.classList.add('hidden');
-        notifyGroup.classList.add('hidden'); 
-        notifyEmailsInput.required = false;
-        periodGroup.classList.add('hidden'); 
-
-        if (this.value === '借用設備') {
-            periodGroup.classList.remove('hidden'); 
-            statusGroup.classList.remove('hidden');
-            locationGroup.classList.remove('hidden');
-            
-            cosignerGroup.classList.remove('hidden'); 
-            cosignerLabel.textContent = '加簽人 E-Mail (必填)';
-            cosignerInput.required = true;
-
-            checkBorrowStatus(); 
-        } 
-        else if (this.value === '歸還設備') {
-            statusGroup.classList.add('hidden');
-            locationGroup.classList.remove('hidden'); 
-            
-            cosignerGroup.classList.remove('hidden'); 
-            cosignerLabel.textContent = '點收同仁/加簽人 E-Mail (必填)';
-            cosignerInput.required = true;            
-            
-            reasonLabel.textContent = '備註 (選填)';
-            reasonInput.placeholder = '有什麼需要特別說明的嗎？(選填)';
-            reasonInput.required = false;
-        }
-	else if (this.value === '申請展延') {
-            statusGroup.classList.add('hidden');
-            locationGroup.classList.add('hidden'); 
-            
-            cosignerGroup.classList.remove('hidden'); 
-            cosignerLabel.textContent = '加簽人/核准人 E-Mail (必填)';
-            cosignerInput.required = true;
-            
-            reasonLabel.textContent = '展延原因與預計歸還時間 (必填)';
-            reasonInput.placeholder = '請說明為何需要展延...';
-            reasonInput.required = true;
-        } 
-        else if (this.value === '加簽確認') {
-            statusGroup.classList.add('hidden');
-            locationGroup.classList.remove('hidden'); 
-            
-            cosignerGroup.classList.remove('hidden'); 
-            cosignerLabel.textContent = '核准人員 E-Mail (必填)';
-            cosignerInput.required = true;
-            
-            passwordGroup.classList.remove('hidden'); 
-            passwordInput.required = true;
-            
-            reasonLabel.textContent = '點收/核准備註 (選填)';
-            reasonInput.placeholder = '核准或點收狀況說明...';
-            reasonInput.required = false;
-        }
-        else if (this.value === '維修取回') {
-            statusGroup.classList.add('hidden');
-            locationGroup.classList.remove('hidden'); 
-            
-            notifyGroup.classList.remove('hidden'); 
-            notifyLabel.textContent = '管理員/通知人員 E-Mail (必填)'; 
-            notifyEmailsInput.required = true;
-            
-            reasonLabel.textContent = '備註 (選填)';
-            reasonInput.placeholder = '有什麼需要特別說明的嗎？(選填)';
-            reasonInput.required = false;
-        } 
-        else if (this.value === '故障通報') {
-            statusGroup.classList.add('hidden');
-            locationGroup.classList.add('hidden');    
-            
-            notifyGroup.classList.remove('hidden'); 
-            notifyLabel.textContent = '維修負責人/通知人員 E-Mail (必填)'; 
-            notifyEmailsInput.required = true;
-            
-            reasonLabel.textContent = '故障原因 (必填)';
-            reasonInput.placeholder = '請簡述故障狀況...';
-            reasonInput.required = true;
-        }
-        else if (this.value === '設備維修') {
-            statusGroup.classList.add('hidden');
-            locationGroup.classList.add('hidden');    
-            
-            notifyGroup.classList.remove('hidden'); 
-            notifyLabel.textContent = '相關同仁/通知人員 E-Mail (必填)'; 
-            notifyEmailsInput.required = true; 
-            
-            reasonLabel.textContent = '維修廠商 (必填)'; 
-            reasonInput.placeholder = '請輸入維修廠商名稱...';
-            reasonInput.required = true;
-        }
-        else if (this.value === '撤銷申請') {
-            statusGroup.classList.add('hidden');
-            locationGroup.classList.add('hidden');    
-            reasonLabel.textContent = '撤銷原因/說明 (選填)';
-            reasonInput.placeholder = '請簡述撤銷申請的原因...';
-            reasonInput.required = false;
-        }
-        
-        renderCategories(); 
-    });
-
-    form.addEventListener('submit', function(e) {
-        e.preventDefault();
-        passwordError.classList.add('hidden');
-
-        if (actionSelect.value === '加簽確認') {
-            const ADMIN_PASSWORD = "8888"; 
-            if (passwordInput.value !== ADMIN_PASSWORD) {
-                passwordError.classList.remove('hidden');
-                return; 
-            }
-        }
-        
-        submitBtn.disabled = true;
-        document.getElementById('submitLoading').style.display = 'block';
-        localStorage.setItem('savedEmail', userEmailInput.value);
-
-        const sendData = {
-            userEmail: userEmailInput.value,
-            equipId: Array.from(selectedEquipsSet), 
-            action: actionSelect.value,
-            currentStatus: document.getElementById('currentStatus').value,
-            currentLocation: document.getElementById('currentLocation').value,
-            reason: reasonInput.value,
-            cosigner: cosignerInput.value,
-            notifyEmails: notifyEmailsInput.value,
-            period: periodGroup.classList.contains('hidden') ? "" : periodSelect.value 
-        };
-
-	fetch(GAS_URL, {
-            method: 'POST',
-            body: JSON.stringify(sendData),
-            mode: 'no-cors',
-            headers: { 'Content-Type': 'application/json' }
-        }).then(() => {
-            alert(sendData.action + " 成功！已批次處理 " + selectedEquipsSet.size + " 項設備，並同步發送通知信。");
-            
-            // 🌟 關鍵修正：送出成功後，立刻清空前端的舊暫存資料
-            localStorage.removeItem('equipDataCache');
-            
-            window.location.reload(); 
-        }).catch(err => {
-            alert("傳送失敗");
-            submitBtn.disabled = false;
-            document.getElementById('submitLoading').style.display = 'none';
-        });
-    });
+load();
+}
 </script>
 </body>
 </html>
