@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
 <title>設備借用與報修</title>
+<link rel="icon" href="data:,">
 <meta name="claude:search" content="設備借用與報修系統的手機版操作頁面。使用者輸入公司信箱，選擇借用、歸還、展延、加簽或維修等動作，從清單中搜尋並勾選設備後送出。藍色頁首白字、白色圓角區塊、帶 emoji 的動作按鈕與清單列的手機 App 風格，手機與電腦皆適用，底部固定送出列。">
 <style>
 :root{color-scheme:light dark;
@@ -340,7 +341,7 @@ function renderList(){
     const allOn = list.every(i => selected.has(String(i.id)));
     return `<div class="grp"><span>${locEmo(g)} ${g} (${list.length})</span><button type="button" class="link" data-all="${g}">${allOn ? '取消全選' : '全選'}</button></div>` +
       list.map(i => { const id = String(i.id), on = selected.has(id);
-        return `<label class="item${on ? ' on' : ''}"><input type="checkbox" value="${esc(id)}"${on ? ' checked' : ''}><span class="t"><div class="nm">${esc(i.name)}</div><div class="id">${esc(id)} · ${esc(i.category)}</div><div class="id">${tags(i)}</div></span></label>`;
+        return `<label class="item${on ? ' on' : ''}"><input type="checkbox" value="${esc(encodeURIComponent(id))}"${on ? ' checked' : ''}><span class="t"><div class="nm">${esc(i.name)}</div><div class="id">${esc(id)} · ${esc(i.category)}</div><div class="id">${tags(i)}</div></span></label>`;
       }).join('');
   }).join('');
   els.list._groups = groups;
@@ -350,7 +351,7 @@ function renderList(){
 function renderBasket(){
   els.basket.innerHTML = [...selected].map(id => {
     const it = allRawData.find(i => String(i.id) === id);
-    return `<span class="pick"><span>${esc(it ? it.name + ' · ' + id : id)}</span><button type="button" data-rm="${esc(id)}" aria-label="移除">×</button></span>`;
+    return `<span class="pick"><span>${esc(it ? it.name + ' · ' + id : id)}</span><button type="button" data-rm="${esc(encodeURIComponent(id))}" aria-label="移除">×</button></span>`;
   }).join('');
   // 自動帶入第一項設備的位置（與舊版相同）
   const first = allRawData.find(i => String(i.id) === [...selected][0]);
@@ -507,13 +508,13 @@ async function send(){
   const p = payload();
   $('goBtn').disabled = true; $('goBtn').textContent = '傳送中…';
   els.box.querySelector('[data-close]').disabled = true;
-  let server = 'unknown';
+  let server = 'unknown', raw = '';
   try{
     if (DEMO) { await demoPost(p); server = 'ok'; }
     else {
       // 以 text/plain 送出（不觸發 CORS 預檢），可讀到後端回應；內容與舊版相同
       const r = await fetch(GAS_URL, {method:'POST', body:JSON.stringify(p), headers:{'Content-Type':'text/plain;charset=utf-8'}});
-      const t = await r.text();
+      const t = await r.text(); raw = t.slice(0, 500);
       server = /"status"\s*:\s*"success"/.test(t) ? 'ok' : t.trim() === 'Error' ? 'error' : 'unknown';
     }
   }catch(e){ console.warn('無法讀取後端回應，改以重新讀取清單核對', e); }
@@ -546,6 +547,7 @@ async function send(){
   els.reason.value = ''; els.notify.value = '';
   renderAll();
   openSheet(`<h2 id="sheetTitle">${head}</h2><p>${note}</p><div class="rows">${rows.join('')}</div>
+    ${!allOk && raw ? `<p class="subhead">後端回應</p><div class="rows"><div>${esc(raw)}</div></div>` : ''}
     <div class="btns"><button type="button" class="btn" data-close>關閉</button></div>`);
 }
 
@@ -555,7 +557,9 @@ els.cats.addEventListener('change', () => { cat = els.cats.value; renderList(); 
 els.search.addEventListener('input', renderList);
 els.list.addEventListener('change', e => {
   if (e.target.type !== 'checkbox') return;
-  e.target.checked ? selected.add(e.target.value) : selected.delete(e.target.value);
+  // 編號經 encodeURIComponent 存進 HTML，取回時還原，避免換行（\r\n）被瀏覽器改掉
+  const v = decodeURIComponent(e.target.value);
+  e.target.checked ? selected.add(v) : selected.delete(v);
   e.target.closest('.item').classList.toggle('on', e.target.checked);
   renderBasket(); els.formError.classList.add('hidden');
 });
@@ -567,7 +571,7 @@ els.list.addEventListener('click', e => {
   list.forEach(i => allOn ? selected.delete(String(i.id)) : selected.add(String(i.id)));
   renderList();
 });
-els.basket.addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (b){ selected.delete(b.dataset.rm); renderList(); } });
+els.basket.addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (b){ selected.delete(decodeURIComponent(b.dataset.rm)); renderList(); } });
 els.status.addEventListener('change', applyFields);
 els.email.addEventListener('change', () => {
   selected.clear(); store.set('savedEmail', els.email.value.trim());
